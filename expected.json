@@ -1,0 +1,180 @@
+{
+  "k": 2,
+  "overall": {
+    "rows": 6,
+    "base": {
+      "tp": 3,
+      "fp": 2,
+      "fn": 3,
+      "precision": 0.6,
+      "recall": 0.5,
+      "f1": 0.5454545454545454,
+      "exact_match": 0.3333333333333333
+    },
+    "trial": {
+      "tp": 5,
+      "fp": 2,
+      "fn": 1,
+      "precision": 0.7142857142857143,
+      "recall": 0.8333333333333334,
+      "f1": 0.7692307692307693,
+      "exact_match": 0.6666666666666666
+    },
+    "lost": 1,
+    "recovered": 3,
+    "added_fp": 2,
+    "removed_fp": 2
+  },
+  "slices": [
+    {
+      "slice": "购物",
+      "result": {
+        "rows": 3,
+        "base": {
+          "tp": 2,
+          "fp": 1,
+          "fn": 1,
+          "precision": 0.6666666666666666,
+          "recall": 0.6666666666666666,
+          "f1": 0.6666666666666666,
+          "exact_match": 0.6666666666666666
+        },
+        "trial": {
+          "tp": 2,
+          "fp": 2,
+          "fn": 1,
+          "precision": 0.5,
+          "recall": 0.6666666666666666,
+          "f1": 0.5714285714285714,
+          "exact_match": 0.3333333333333333
+        },
+        "lost": 1,
+        "recovered": 1,
+        "added_fp": 2,
+        "removed_fp": 1
+      }
+    },
+    {
+      "slice": "账号",
+      "result": {
+        "rows": 2,
+        "base": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 2,
+          "precision": 1,
+          "recall": 0.3333333333333333,
+          "f1": 0.5,
+          "exact_match": 0
+        },
+        "trial": {
+          "tp": 3,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "exact_match": 1
+        },
+        "lost": 0,
+        "recovered": 2,
+        "added_fp": 0,
+        "removed_fp": 0
+      }
+    },
+    {
+      "slice": "其他",
+      "result": {
+        "rows": 1,
+        "base": {
+          "tp": 0,
+          "fp": 1,
+          "fn": 0,
+          "precision": 0,
+          "recall": null,
+          "f1": 0,
+          "exact_match": 0
+        },
+        "trial": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "exact_match": 1
+        },
+        "lost": 0,
+        "recovered": 0,
+        "added_fp": 0,
+        "removed_fp": 1
+      }
+    }
+  ],
+  "changes": [
+    {
+      "id": "s01",
+      "slice": "购物",
+      "lost": [
+        "物流"
+      ],
+      "recovered": [],
+      "added_fp": [
+        "查件"
+      ],
+      "removed_fp": []
+    },
+    {
+      "id": "s02",
+      "slice": "购物",
+      "lost": [],
+      "recovered": [
+        "投诉"
+      ],
+      "added_fp": [],
+      "removed_fp": [
+        "售后"
+      ]
+    },
+    {
+      "id": "s03",
+      "slice": "账号",
+      "lost": [],
+      "recovered": [
+        "登录"
+      ],
+      "added_fp": [],
+      "removed_fp": []
+    },
+    {
+      "id": "s04",
+      "slice": "账号",
+      "lost": [],
+      "recovered": [
+        "注销"
+      ],
+      "added_fp": [],
+      "removed_fp": []
+    },
+    {
+      "id": "s05",
+      "slice": "购物",
+      "lost": [],
+      "recovered": [],
+      "added_fp": [
+        "售后"
+      ],
+      "removed_fp": []
+    },
+    {
+      "id": "s06",
+      "slice": "其他",
+      "lost": [],
+      "recovered": [],
+      "added_fp": [],
+      "removed_fp": [
+        "注销"
+      ]
+    }
+  ]
+}
