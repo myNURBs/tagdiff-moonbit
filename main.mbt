@@ -45,7 +45,7 @@ extern "js" fn trial_text(path : String) -> String =
 ///|
 fn main {
   let argv = args()
-  let usage = "usage: tagdiff K [--fail-on-drop] [--explain-drops] [--protect LABEL]... [--aggregate] [--by-label] [--join PATH] < cases.jsonl"
+  let usage = "usage: tagdiff K [--fail-on-drop] [--explain-drops] [--protect LABEL]... [--aggregate] [--by-label] [--join PATH] [--markdown] < cases.jsonl"
   if argv == ["--help"] {
     println(usage)
     return
@@ -56,6 +56,7 @@ fn main {
   }
   let mut by_label = false
   let mut trial_file : String? = None
+  let mut markdown = false
   let mut aggregate = false
   let mut strict = false
   let mut explain = false
@@ -72,6 +73,7 @@ fn main {
         i += 1
         trial_file = Some(argv[i])
       }
+      "--markdown" if !markdown => markdown = true
       "--aggregate" if !aggregate => aggregate = true
       "--fail-on-drop" if !strict => strict = true
       "--explain-drops" if !explain => explain = true
@@ -91,6 +93,12 @@ fn main {
   if strict && !watched.is_empty() {
     cli_error(
       "--protect and --fail-on-drop select different gates, use only one",
+    )
+    return
+  }
+  if markdown && (aggregate || explain || by_label) {
+    cli_error(
+      "--markdown is a standalone output format, remove JSON display options",
     )
     return
   }
@@ -118,7 +126,11 @@ fn main {
     ) {
     Err(message) => cli_error(message)
     Ok((report, dropped)) => {
-      println(report.stringify(indent=2))
+      if markdown {
+        println(render_markdown(report))
+      } else {
+        println(report.stringify(indent=2))
+      }
       if dropped && (strict || !watched.is_empty()) {
         set_exit(3)
       }

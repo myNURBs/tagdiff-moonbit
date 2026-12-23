@@ -71,6 +71,9 @@ node "$APP" 2 --aggregate --fail-on-drop < demo.jsonl
 
 - [`--by-label` · 按标签分别检查误召和漏召](LABELS.md)
 - [`--join PATH` · 按样本 ID 对齐两次独立预测](ALIGN.md)
+- [`--markdown` · 生成适合代码评审或周报的分组表格](MARKDOWN.md)
+
+Markdown 是独立的输出格式，可与双文件输入和拦截选项搭配。无法同时输出 JSON 明细、逐标签视图或匿名汇总。
 
 ## 准备一份输入
 
