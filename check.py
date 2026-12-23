@@ -67,6 +67,19 @@ def verify(rows, k):
             details = {name:[x for x in row[order[name]] if x in xs] for name,xs in diff.items()}
             changes.append(dict(id=row["id"], slice=row["slice"], **details))
     assert changes == out["changes"]
+    ranked = run(data, k, "--fail-on-drop", "--explain-drops", status=3 if expected["lost"] else 0)
+    drops = []
+    for row in rows:
+        lost = movement(row, k)["lost"]
+        for label in row["gold"]:
+            if label not in lost:
+                continue
+            trial = row["trial"]
+            rank = trial.index(label) + 1 if label in trial else None
+            drops.append(dict(id=row["id"], label=label, base_rank=row["base"].index(label) + 1,
+                              trial_rank=rank, reason="below_k" if rank else "not_listed"))
+    assert ranked.pop("drops") == drops and ranked == out
+    assert len(drops) == expected["lost"]
     return out
 
 
@@ -78,6 +91,13 @@ if __name__ == "__main__":
     golden = json.loads((ROOT / "expected.json").read_text(encoding="utf-8"))
     assert run(demo, 2, status=0) == verify(rows, 2) == golden
     verify(rows, 3)
+    explained = run(demo, 2, "--explain-drops", status=0)
+    assert explained == run(demo, 2, "--explain-drops", "--fail-on-drop", status=3)
+    assert explained["drops"] == [dict(id="s01", label="物流", base_rank=2, trial_rank=3,
+                                       reason="below_k")]
+    assert "drops" not in golden
+    for flag in ("--explain-drops", "--fail-on-drop"):
+        run(demo, 2, flag, flag, status=2)
     randomizer = random.Random(13579)
     alphabet = ["a","中文","A","问号?","🧊","__proto__","a,b","x/y"]
     random_rows = [
@@ -91,4 +111,4 @@ if __name__ == "__main__":
         run(demo, *bad, status=2)
     for invalid in ("", "{}", demo + demo, demo + "{"):
         run(invalid, 2, status=2)
-    print("PASS: demo k=2,3; 250 synthetic rows x 6 k values; 10 invalid cases")
+    print("PASS: demo k=2,3; 250 synthetic rows x 6 k values; rank evidence; 12 invalid cases")
