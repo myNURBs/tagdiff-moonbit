@@ -31,19 +31,25 @@ fn fail(message : String) -> Unit {
 ///|
 fn main {
   let argv = args()
-  let usage = "usage: tagdiff K [--fail-on-drop] [--explain-drops] < cases.jsonl"
+  let usage = "usage: tagdiff K [--fail-on-drop] [--explain-drops] [--protect LABEL]... < cases.jsonl"
   if argv == ["--help"] {
     println(usage)
     return
   }
-  if argv.length() < 1 || argv.length() > 3 {
+  if argv.length() < 1 {
     fail(usage)
     return
   }
   let mut strict = false
   let mut explain = false
-  for i in 1..<argv.length() {
+  let watched : Array[String] = []
+  let mut i = 1
+  while i < argv.length() {
     match argv[i] {
+      "--protect" if i + 1 < argv.length() => {
+        i += 1
+        watched.push(argv[i])
+      }
       "--fail-on-drop" if !strict => strict = true
       "--explain-drops" if !explain => explain = true
       _ => {
@@ -51,6 +57,7 @@ fn main {
         return
       }
     }
+    i += 1
   }
   let k : Int32 = @string.parse_int(argv[0], radix=10) catch {
     _ => {
@@ -58,11 +65,15 @@ fn main {
       return
     }
   }
-  match compare(stdin(), k, explain_drops=explain) {
+  if strict && !watched.is_empty() {
+    fail("--protect and --fail-on-drop select different gates, use only one")
+    return
+  }
+  match compare(stdin(), k, explain_drops=explain, protect=watched) {
     Err(message) => fail(message)
     Ok((report, dropped)) => {
       println(report.stringify(indent=2))
-      if dropped && strict {
+      if dropped && (strict || !watched.is_empty()) {
         set_exit(3)
       }
     }

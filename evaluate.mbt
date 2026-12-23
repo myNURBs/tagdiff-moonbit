@@ -154,9 +154,14 @@ pub fn compare(
   input : String,
   k : Int32,
   explain_drops~ : Bool = false,
+  protect~ : Array[String] = [],
 ) -> Result[(Json, Bool), String] {
   if k < 1 {
     return Err("k must be positive")
+  }
+  let watch = match Watch::new(protect) {
+    Ok(w) => w
+    Err(msg) => return Err(msg)
   }
   let ids : @set.Set[String] = @set.from_array([])
   let groups : Map[String, Group] = Map([])
@@ -180,6 +185,7 @@ pub fn compare(
       groups[row.slice] = Group::new()
     }
     let ch = score(row, k, all, groups[row.slice])
+    watch.observe(row, ch)
     if explain_drops {
       record_drops(row, ch.lost, drops)
     }
@@ -205,5 +211,11 @@ pub fn compare(
       fields["drops"] = @json.to_json(drops)
     }
   }
-  Ok((out, all.lost > 0))
+  if watch.seen.length() != watch.expected.length() {
+    return Err("protect: label missing from gold data")
+  }
+  if !protect.is_empty() && out is Object(fields) {
+    fields["protected_lost"] = @json.to_json(watch.lost)
+  }
+  Ok((out, if protect.is_empty() { all.lost > 0 } else { watch.lost > 0 }))
 }
