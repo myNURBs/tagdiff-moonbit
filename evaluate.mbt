@@ -156,10 +156,15 @@ pub fn compare(
   explain_drops~ : Bool = false,
   protect~ : Array[String] = [],
   aggregate~ : Bool = false,
+  by_label~ : Bool = false,
 ) -> Result[(Json, Bool), String] {
   if k < 1 {
     return Err("k must be positive")
   }
+  if by_label && aggregate {
+    return Err("--by-label cannot be combined with --aggregate")
+  }
+  let ranked : Array[Case] = []
   if aggregate && explain_drops {
     return Err("--aggregate cannot include --explain-drops")
   }
@@ -185,6 +190,9 @@ pub fn compare(
       return Err("line \{number}: duplicate id")
     }
     ids.insert(row.id)
+    if by_label {
+      ranked.push(row)
+    }
     let key = if aggregate { "" } else { row.slice }
     if !groups.contains(key) {
       groups[key] = Group::new()
@@ -209,6 +217,9 @@ pub fn compare(
     }
     fields["slices"] = @json.to_json(slices)
     fields["changes"] = @json.to_json(changes)
+    if by_label {
+      fields["labels"] = label_report(ranked, k)
+    }
     if explain_drops {
       fields["drops"] = @json.to_json(drops)
     }

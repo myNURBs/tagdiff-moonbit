@@ -31,7 +31,7 @@ fn fail(message : String) -> Unit {
 ///|
 fn main {
   let argv = args()
-  let usage = "usage: tagdiff K [--fail-on-drop] [--explain-drops] [--protect LABEL]... [--aggregate] < cases.jsonl"
+  let usage = "usage: tagdiff K [--fail-on-drop] [--explain-drops] [--protect LABEL]... [--aggregate] [--by-label] < cases.jsonl"
   if argv == ["--help"] {
     println(usage)
     return
@@ -40,6 +40,7 @@ fn main {
     fail(usage)
     return
   }
+  let mut by_label = false
   let mut aggregate = false
   let mut strict = false
   let mut explain = false
@@ -51,6 +52,7 @@ fn main {
         i += 1
         watched.push(argv[i])
       }
+      "--by-label" if !by_label => by_label = true
       "--aggregate" if !aggregate => aggregate = true
       "--fail-on-drop" if !strict => strict = true
       "--explain-drops" if !explain => explain = true
@@ -72,7 +74,14 @@ fn main {
     return
   }
   match
-    compare(stdin(), k, explain_drops=explain, protect=watched, aggregate~) {
+    compare(
+      stdin(),
+      k,
+      explain_drops=explain,
+      protect=watched,
+      aggregate~,
+      by_label~,
+    ) {
     Err(message) => fail(message)
     Ok((report, dropped)) => {
       println(report.stringify(indent=2))
