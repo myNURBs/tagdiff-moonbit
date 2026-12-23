@@ -23,24 +23,39 @@ extern "js" fn warn(message : String) -> Unit =
   #| message => console.error(message)
 
 ///|
-fn fail(message : String) -> Unit {
+fn cli_error(message : String) -> Unit {
   warn(message)
   set_exit(2)
 }
 
 ///|
+/// Read the comparison file as bytes and reject malformed UTF-8.
+/// Keep file paths private on errors.
+extern "js" fn trial_text(path : String) -> String =
+  #| path => {
+  #|   try {
+  #|     const raw = process.getBuiltinModule("node:fs").readFileSync(path);
+  #|     return new TextDecoder("utf-8", {fatal:true}).decode(raw)
+  #|   } catch {
+  #|     console.error("cannot read the comparison file as UTF-8");
+  #|     process.exit(2)
+  #|   }
+  #| }
+
+///|
 fn main {
   let argv = args()
-  let usage = "usage: tagdiff K [--fail-on-drop] [--explain-drops] [--protect LABEL]... [--aggregate] [--by-label] < cases.jsonl"
+  let usage = "usage: tagdiff K [--fail-on-drop] [--explain-drops] [--protect LABEL]... [--aggregate] [--by-label] [--join PATH] < cases.jsonl"
   if argv == ["--help"] {
     println(usage)
     return
   }
   if argv.length() < 1 {
-    fail(usage)
+    cli_error(usage)
     return
   }
   let mut by_label = false
+  let mut trial_file : String? = None
   let mut aggregate = false
   let mut strict = false
   let mut explain = false
@@ -53,11 +68,15 @@ fn main {
         watched.push(argv[i])
       }
       "--by-label" if !by_label => by_label = true
+      "--join" if trial_file is None && i + 1 < argv.length() => {
+        i += 1
+        trial_file = Some(argv[i])
+      }
       "--aggregate" if !aggregate => aggregate = true
       "--fail-on-drop" if !strict => strict = true
       "--explain-drops" if !explain => explain = true
       _ => {
-        fail(usage)
+        cli_error(usage)
         return
       }
     }
@@ -65,24 +84,39 @@ fn main {
   }
   let k : Int32 = @string.parse_int(argv[0], radix=10) catch {
     _ => {
-      fail("expected a positive integer K")
+      cli_error("expected a positive integer K")
       return
     }
   }
   if strict && !watched.is_empty() {
-    fail("--protect and --fail-on-drop select different gates, use only one")
+    cli_error(
+      "--protect and --fail-on-drop select different gates, use only one",
+    )
     return
+  }
+  let input = match trial_file {
+    None => stdin()
+    Some(path) => {
+      let trial = trial_text(path)
+      match align_inputs(stdin(), trial) {
+        Ok(data) => data
+        Err(message) => {
+          cli_error(message)
+          return
+        }
+      }
+    }
   }
   match
     compare(
-      stdin(),
+      input,
       k,
       explain_drops=explain,
       protect=watched,
       aggregate~,
       by_label~,
     ) {
-    Err(message) => fail(message)
+    Err(message) => cli_error(message)
     Ok((report, dropped)) => {
       println(report.stringify(indent=2))
       if dropped && (strict || !watched.is_empty()) {

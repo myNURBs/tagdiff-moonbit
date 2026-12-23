@@ -70,6 +70,7 @@ node "$APP" 2 --aggregate --fail-on-drop < demo.jsonl
 ## 更多用法
 
 - [`--by-label` · 按标签分别检查误召和漏召](LABELS.md)
+- [`--join PATH` · 按样本 ID 对齐两次独立预测](ALIGN.md)
 
 ## 准备一份输入
 
