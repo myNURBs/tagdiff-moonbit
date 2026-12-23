@@ -150,7 +150,11 @@ fn score(row : Case, k : Int32, all : Group, group : Group) -> Change {
 
 ///|
 /// Returns the JSON report and a strict flag for losses, even when net recall rises.
-pub fn compare(input : String, k : Int32) -> Result[(Json, Bool), String] {
+pub fn compare(
+  input : String,
+  k : Int32,
+  explain_drops~ : Bool = false,
+) -> Result[(Json, Bool), String] {
   if k < 1 {
     return Err("k must be positive")
   }
@@ -158,6 +162,7 @@ pub fn compare(input : String, k : Int32) -> Result[(Json, Bool), String] {
   let groups : Map[String, Group] = Map([])
   let all = Group::new()
   let changes : Array[Change] = []
+  let drops : Array[Json] = []
   let mut number = 0
   for line in input.split("\n") {
     number += 1
@@ -175,6 +180,9 @@ pub fn compare(input : String, k : Int32) -> Result[(Json, Bool), String] {
       groups[row.slice] = Group::new()
     }
     let ch = score(row, k, all, groups[row.slice])
+    if explain_drops {
+      record_drops(row, ch.lost, drops)
+    }
     if ch.changed() {
       changes.push(ch)
     }
@@ -191,6 +199,11 @@ pub fn compare(input : String, k : Int32) -> Result[(Json, Bool), String] {
     "overall": all.report(),
     "slices": @json.to_json(slices),
     "changes": @json.to_json(changes),
+  }
+  if explain_drops {
+    if out is Object(fields) {
+      fields["drops"] = @json.to_json(drops)
+    }
   }
   Ok((out, all.lost > 0))
 }

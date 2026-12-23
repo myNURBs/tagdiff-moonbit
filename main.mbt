@@ -31,16 +31,26 @@ fn fail(message : String) -> Unit {
 ///|
 fn main {
   let argv = args()
-  let usage = "usage: tagdiff K [--fail-on-drop] < cases.jsonl"
+  let usage = "usage: tagdiff K [--fail-on-drop] [--explain-drops] < cases.jsonl"
   if argv == ["--help"] {
     println(usage)
     return
   }
-  if argv.length() < 1 ||
-    argv.length() > 2 ||
-    (argv.length() == 2 && argv[1] != "--fail-on-drop") {
+  if argv.length() < 1 || argv.length() > 3 {
     fail(usage)
     return
+  }
+  let mut strict = false
+  let mut explain = false
+  for i in 1..<argv.length() {
+    match argv[i] {
+      "--fail-on-drop" if !strict => strict = true
+      "--explain-drops" if !explain => explain = true
+      _ => {
+        fail(usage)
+        return
+      }
+    }
   }
   let k : Int32 = @string.parse_int(argv[0], radix=10) catch {
     _ => {
@@ -48,11 +58,11 @@ fn main {
       return
     }
   }
-  match compare(stdin(), k) {
+  match compare(stdin(), k, explain_drops=explain) {
     Err(message) => fail(message)
     Ok((report, dropped)) => {
       println(report.stringify(indent=2))
-      if dropped && argv.length() == 2 {
+      if dropped && strict {
         set_exit(3)
       }
     }
