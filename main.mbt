@@ -45,7 +45,7 @@ extern "js" fn trial_text(path : String) -> String =
 ///|
 fn main {
   let argv = args()
-  let usage = "usage: tagdiff K [--fail-on-drop] [--explain-drops] [--protect LABEL]... [--aggregate] [--by-label] [--join PATH] [--markdown] < cases.jsonl"
+  let usage = "usage: tagdiff K [--fail-on-drop] [--explain-drops] [--protect LABEL]... [--aggregate] [--by-label] [--join PATH] [--markdown] [--sweep] < cases.jsonl"
   if argv == ["--help"] {
     println(usage)
     return
@@ -57,6 +57,7 @@ fn main {
   let mut by_label = false
   let mut trial_file : String? = None
   let mut markdown = false
+  let mut sweep = false
   let mut aggregate = false
   let mut strict = false
   let mut explain = false
@@ -74,6 +75,7 @@ fn main {
         trial_file = Some(argv[i])
       }
       "--markdown" if !markdown => markdown = true
+      "--sweep" if !sweep => sweep = true
       "--aggregate" if !aggregate => aggregate = true
       "--fail-on-drop" if !strict => strict = true
       "--explain-drops" if !explain => explain = true
@@ -96,7 +98,7 @@ fn main {
     )
     return
   }
-  if markdown && (aggregate || explain || by_label) {
+  if markdown && (aggregate || explain || by_label || sweep) {
     cli_error(
       "--markdown is a standalone output format, remove JSON display options",
     )
@@ -123,6 +125,7 @@ fn main {
       protect=watched,
       aggregate~,
       by_label~,
+      sweep~,
     ) {
     Err(message) => cli_error(message)
     Ok((report, dropped)) => {

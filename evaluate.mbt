@@ -157,9 +157,13 @@ pub fn compare(
   protect~ : Array[String] = [],
   aggregate~ : Bool = false,
   by_label~ : Bool = false,
+  sweep~ : Bool = false,
 ) -> Result[(Json, Bool), String] {
   if k < 1 {
     return Err("k must be positive")
+  }
+  if sweep && k > 100 {
+    return Err("--sweep accepts K up to 100")
   }
   if by_label && aggregate {
     return Err("--by-label cannot be combined with --aggregate")
@@ -190,7 +194,7 @@ pub fn compare(
       return Err("line \{number}: duplicate id")
     }
     ids.insert(row.id)
-    if by_label {
+    if by_label || sweep {
       ranked.push(row)
     }
     let key = if aggregate { "" } else { row.slice }
@@ -223,6 +227,9 @@ pub fn compare(
     if explain_drops {
       fields["drops"] = @json.to_json(drops)
     }
+  }
+  if sweep && out is Object(fields) {
+    fields["curve"] = sweep_report(ranked, k)
   }
   if watch.seen.length() != watch.expected.length() {
     return Err("protect: label missing from gold data")
