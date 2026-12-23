@@ -155,9 +155,13 @@ pub fn compare(
   k : Int32,
   explain_drops~ : Bool = false,
   protect~ : Array[String] = [],
+  aggregate~ : Bool = false,
 ) -> Result[(Json, Bool), String] {
   if k < 1 {
     return Err("k must be positive")
+  }
+  if aggregate && explain_drops {
+    return Err("--aggregate cannot include --explain-drops")
   }
   let watch = match Watch::new(protect) {
     Ok(w) => w
@@ -181,33 +185,31 @@ pub fn compare(
       return Err("line \{number}: duplicate id")
     }
     ids.insert(row.id)
-    if !groups.contains(row.slice) {
-      groups[row.slice] = Group::new()
+    let key = if aggregate { "" } else { row.slice }
+    if !groups.contains(key) {
+      groups[key] = Group::new()
     }
-    let ch = score(row, k, all, groups[row.slice])
+    let ch = score(row, k, all, groups[key])
     watch.observe(row, ch)
     if explain_drops {
       record_drops(row, ch.lost, drops)
     }
-    if ch.changed() {
+    if !aggregate && ch.changed() {
       changes.push(ch)
     }
   }
   if all.rows == 0 {
     return Err("no input rows")
   }
-  let slices : Array[Json] = []
-  for name, group in groups {
-    slices.push({ "slice": @json.to_json(name), "result": group.report() })
-  }
-  let out : Json = {
-    "k": @json.to_json(k),
-    "overall": all.report(),
-    "slices": @json.to_json(slices),
-    "changes": @json.to_json(changes),
-  }
-  if explain_drops {
-    if out is Object(fields) {
+  let out : Json = { "k": @json.to_json(k), "overall": all.report() }
+  if !aggregate && out is Object(fields) {
+    let slices : Array[Json] = []
+    for name, group in groups {
+      slices.push({ "slice": @json.to_json(name), "result": group.report() })
+    }
+    fields["slices"] = @json.to_json(slices)
+    fields["changes"] = @json.to_json(changes)
+    if explain_drops {
       fields["drops"] = @json.to_json(drops)
     }
   }

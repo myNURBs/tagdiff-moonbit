@@ -59,6 +59,14 @@ node "$APP" 2 --protect 退款 --protect 登录 < demo.jsonl  # 退出 0
 node "$APP" 2 --protect 物流 --explain-drops < demo.jsonl  # 退出 3
 ```
 
+## 只在流水线日志中打印全局统计
+
+```bash
+node "$APP" 2 --aggregate --fail-on-drop < demo.jsonl
+```
+
+`--aggregate` 不收集单条变化，合并所有分组。输出仅包含 K 和总体指标，选择关键标签时还会给出受保护的漏召数量。样本 ID、分组名与标签文字均不进入该报告。不能与 `--explain-drops` 同用。输入仍完整校验，小样本的汇总值也可能敏感，分享前请评估风险。
+
 ## 准备一份输入
 
 将同一测试集的两次输出按样本 ID 对齐，逐行写入 UTF-8 JSONL。不需要上传问题原文、模型密钥或评分服务。
