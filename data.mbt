@@ -19,6 +19,9 @@ fn check_name(s : String, field : String) -> Unit raise BadData {
   if s.is_empty() || s.trim().to_owned() != s {
     raise BadData("\{field}: empty or padded value")
   }
+  if unsafe_name(s) {
+    raise BadData("\{field}: unsafe or invisible characters")
+  }
 }
 
 ///|
@@ -54,4 +57,44 @@ fn parse_case(line : StringView) -> Case raise BadData {
   check_labels(row.base, "base")
   check_labels(row.trial, "trial")
   row
+}
+
+///|
+/// Reject unsafe single-line fields before rendering them for review.
+/// Joiners are legitimate inside words or emoji, but cannot form a name alone.
+fn unsafe_name(s : String) -> Bool {
+  let mut visible = false
+  let mut ending_space = false
+  for c in s {
+    let n = c.to_int()
+    if n < 32 ||
+      (n >= 127 && n <= 159) ||
+      n == 0x061C ||
+      n == 0x200E ||
+      n == 0x200F ||
+      (n >= 0x2028 && n <= 0x202E) ||
+      (n >= 0x2066 && n <= 0x2069) ||
+      n == 0xFEFF ||
+      n == 0x200B {
+      return true
+    }
+    ending_space = n == 32 ||
+      n == 0xA0 ||
+      n == 0x1680 ||
+      (n >= 0x2000 && n <= 0x200A) ||
+      n == 0x202F ||
+      n == 0x205F ||
+      n == 0x3000
+    if !visible && ending_space {
+      return true
+    }
+    if !ending_space &&
+      n != 0x200C &&
+      n != 0x200D &&
+      n != 0x2060 &&
+      (n < 0xFE00 || n > 0xFE0F) {
+      visible = true
+    }
+  }
+  !visible || ending_space
 }
